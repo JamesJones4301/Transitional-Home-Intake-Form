@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 
-const PACKET_VERSION = "Client View, September 28, 2026 (SL.19-SL.32); entry testing and curfew addendum, November 2026 v3";
+const PACKET_VERSION = "Client View, September 28, 2026 (SL.19-SL.32); entry testing and curfew addendum, November 2026; house rules addendum, December 2026 v4";
 const INITIAL_SECTIONS = ["agreement", "termination", "rules", "schedule", "medication", "entryTesting", "curfew", "curfewAbsence", "accountability", "property", "rights"];
 const SIGNATURE_SECTIONS = ["application", "agreement", "fee", "faith", "testing", "release", "receipt"];
 const REQUIRED_ACKS = ["sobriety", "houseRules", "communitySafety", "respect", "feeTerms", "testing", "medication", "curfew", "visitors", "accountability", "property", "rights", "documents", "hygiene", "backgroundCheck", "electronicSignature"];
@@ -132,7 +132,7 @@ export default function IntakeForm({ onDone }: { onDone: () => void }) {
         <div className="packet-two"><Field label="Assigned room, if staff provided it">{input("room")}</Field><Field label="Assigned bed, if staff provided it">{input("bed")}</Field></div>
         <Field label="Participant-specific monthly rate, if staff confirmed it in writing ($)">{input("monthlyRate", false, "number")}</Field>
         <p>The first monthly payment is due on the program start date before entry. After that, payment is due on the 1st of each month. If unpaid after the 3rd, a $15 per day late fee applies unless Ashrei documents an approved payment plan. If neither payment nor a written plan is received by the 9th, staff will proceed under the accountability and discharge policy.</p>
-        {check("feeTerms", "I understand the fee schedule, the nonrefundable $100 administrative/application fee, and my duty to report a change in payment source or ability to pay. My exact monthly rate and sleeping space require written staff confirmation before move-in.")}
+        {check("feeTerms", "I understand the fee schedule, the nonrefundable $100 administrative/application fee, the $10 charge for each documented occurrence of food, snacks, or drinks other than water in my room, and my duty to report a change in payment source or ability to pay. My exact monthly rate and sleeping space require written staff confirmation before move-in.")}
         {sign("fee", "Fee and sleeping-space acknowledgment")}
       </Section>
 
@@ -140,6 +140,7 @@ export default function IntakeForm({ onDone }: { onDone: () => void }) {
         <ul><li>No alcohol, illegal drugs, prohibited substances, weapons, violence, threats, intimidation, theft, or property damage.</li>
           <li>No cigarettes or chewing tobacco on the property. Vaping is permitted only outside, away from doors and windows, in designated areas.</li>
           <li>Secure medications. Never share, trade, misuse, or leave them accessible to others.</li>
+          <li>No food, snacks, or drinks are allowed in bedrooms, except water. If staff documents food, snacks, or another drink in your room, a $10 charge applies for each occurrence.</li>
           <li>Complete chores, care for assigned space and common areas, respect quiet hours, curfew, visitors, privacy, neighbors, and staff.</li>
           <li>Attend required house meetings, weekday devotionals, Sunday church participation, and other designated activities unless an approved exception applies. Report urgent safety concerns promptly.</li></ul>
         {initial("rules", "House rules and community standards")}
