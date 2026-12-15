@@ -85,11 +85,12 @@ export default function IntakeForm({ onDone }: { onDone: () => void }) {
       <div className="packet-heading"><h1>Ashrei New Participant Intake</h1><p>Bird Pepper Place sober-living program, 2017 Cheshire Dr, Austin, TX 78723</p></div>
       <div className="packet-intro">
         <p>Review each section below before signing. You can open or download the full program packet for your records.</p>
+        <p className="packet-note"><strong>Application review:</strong> Please allow 1 to 2 days after submission for staff to review your application. If approved, Ashrei staff will contact you by text or email using the information you provide below.</p>
         <a className="packet-document" href="https://drive.google.com/file/d/1CgmfKmgkGatMcodZ27dh4nlM1D392ys4/view" target="_blank" rel="noopener noreferrer">Ashrei Impact Foundation Sober Living Program Client View</a>
         <p className="packet-note">Submission does not guarantee admission or a bed assignment. Ashrei does not provide detoxification, medical care, medication administration, or clinical substance-use treatment.</p>
       </div>
     </header>
-    {submitted && <div className="packet-success" role="status"><strong>Application submitted for staff review.</strong> Keep this page open to print your completed answers. Staff will confirm your space and monthly rate in writing before move-in. <button type="button" onClick={() => window.print()}>Print or save copy</button><button type="button" onClick={onDone}>Back to home</button></div>}
+    {submitted && <div className="packet-success" role="status"><strong>Application submitted for staff review.</strong> Please allow 1 to 2 days for review. If approved, Ashrei staff will contact you by text or email using the information you provided. Staff will confirm your space and monthly rate in writing before move-in. Keep this page open to print your completed answers. <button type="button" onClick={() => window.print()}>Print or save copy</button><button type="button" onClick={onDone}>Back to home</button></div>}
     <form onSubmit={submit} className="packet-form">
       <p className="packet-note">If a technical error prevents confirmation, Ashrei receives your name, email, and phone so staff can help. Your full application is not included in the error alert.</p>
       <fieldset disabled={submitted} className="packet-completed-fields">
