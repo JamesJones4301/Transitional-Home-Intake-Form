@@ -30,6 +30,7 @@ const ACKNOWLEDGMENT_QUESTIONS = {
   testing: "I consent to drug and alcohol testing before initial move-in, upon return after an overnight absence, and as required under program rules. I will disclose medications that could affect a result.",
   medication: "I understand the medication self-management and safety policy.",
   curfew: "I will follow the posted curfew, sign-in/sign-out, and overnight-pass procedures, or obtain a documented exception.",
+  overnightPolicy: "I understand that overnight stays must be approved at least 24 hours before departure. I must have been in the program for more than 10 days before submitting an overnight request. I agree to drug and alcohol testing when I return from an overnight stay.",
   visitors: "I will follow visitor limits and inform my visitors of the applicable rules.",
   accountability: "I reviewed the three-level accountability, discharge, transition, and lawful-possession policy. For any listed violation, the owner may elect to end my program participation at any point, including after a first violation, based on the circumstances and the need to protect other participants. The owner will document the facts and decision. No set number of warnings is required before a program decision. Ending program participation does not itself authorize removal from an occupied space; applicable notice and possession procedures still apply.",
   property: "I reviewed the property retrieval and abandoned-property policy.", rights: "I reviewed my rights and the grievance or appeal process.",

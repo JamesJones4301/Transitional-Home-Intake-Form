@@ -915,19 +915,20 @@ function HouseManagerPortal({ ownerToken = null }) {
 
 function ResidentOvernightRequest() {
   const [residentTab, setResidentTab] = useState("overnight");
-  const [form, setForm] = useState({ name: "", phone: "", requestedDate: "", returnDate: "", destination: "", address: "", hostName: "", hostRelationship: "", reason: "" });
+  const [form, setForm] = useState({ name: "", phone: "", requestedDate: "", departureTime: "", returnDate: "", destination: "", address: "", hostName: "", hostRelationship: "", reason: "" });
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const canSubmit = Object.values(form).every(value => value.trim()) && form.returnDate >= form.requestedDate && consent;
+  const departureAt = form.requestedDate && form.departureTime ? new Date(`${form.requestedDate}T${form.departureTime}`).getTime() : NaN;
+  const canSubmit = Object.values(form).every(value => value.trim()) && form.returnDate >= form.requestedDate && departureAt >= Date.now() + 86400000 && consent;
   const submit = async () => {
     setSubmitting(true); setStatus("");
     try {
-      const response = await fetch("/api/public-submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "overnight", ...form, consentDrugTest: consent }) });
+      const response = await fetch("/api/public-submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "overnight", ...form, departureAt: new Date(departureAt).toISOString(), consentDrugTest: consent, policyAcknowledged: consent }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Your request could not be submitted.");
       setStatus("Your overnight request was submitted for program-team approval.");
-      setForm({ name: "", phone: "", requestedDate: "", returnDate: "", destination: "", address: "", hostName: "", hostRelationship: "", reason: "" }); setConsent(false);
+      setForm({ name: "", phone: "", requestedDate: "", departureTime: "", returnDate: "", destination: "", address: "", hostName: "", hostRelationship: "", reason: "" }); setConsent(false);
     } catch (error) { setStatus(error.message || "Your request could not be submitted."); }
     finally { setSubmitting(false); }
   };
@@ -940,6 +941,7 @@ function ResidentOvernightRequest() {
     <Field label="Full name"><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} style={input} /></Field>
     <Field label="Phone number"><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} style={input} /></Field>
     <div className="two-col-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}><Field label="Leaving"><input type="date" value={form.requestedDate} onChange={e => setForm({ ...form, requestedDate: e.target.value })} style={input} /></Field><Field label="Returning"><input type="date" value={form.returnDate} onChange={e => setForm({ ...form, returnDate: e.target.value })} style={input} /></Field></div>
+    <Field label="Departure time (Austin time)"><input type="time" required value={form.departureTime} onChange={e => setForm({ ...form, departureTime: e.target.value })} style={input} /></Field>
     <Field label="Stay location"><input required value={form.destination} onChange={e => setForm({ ...form, destination: e.target.value })} style={input} placeholder="City and place you will stay" /></Field>
     <Field label="Street address"><input required value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} style={input} placeholder="Street, city, state and ZIP" /></Field>
     <div className="two-col-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -947,7 +949,8 @@ function ResidentOvernightRequest() {
       <Field label="Relationship to this person"><input required value={form.hostRelationship} onChange={e => setForm({ ...form, hostRelationship: e.target.value })} style={input} /></Field>
     </div>
     <Field label="Reason for overnight stay"><textarea required value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} style={{ ...input, minHeight: 70, resize: "vertical" }} /></Field>
-    <CheckField label="I consent to a drug test upon my return from this trip" checked={consent} onChange={setConsent} />
+    <CheckField label="I understand that staff must approve my overnight stay at least 24 hours before I leave, I must have been in the program for more than 10 days before requesting an overnight stay, and I agree to drug and alcohol testing when I return. This request does not grant approval." checked={consent} onChange={setConsent} />
+    {form.requestedDate && form.departureTime && departureAt < Date.now() + 86400000 && <p role="alert" style={{ color: theme.inkSoft, fontSize: 13 }}>Choose a departure at least 24 hours from now.</p>}
     <button disabled={!canSubmit || submitting} onClick={submit} style={canSubmit && !submitting ? btnPrimary : btnDisabled}>{submitting ? "Submitting…" : "Submit request"}</button>
     {status && <p style={{ color: theme.inkSoft, fontSize: 13, marginTop: 12 }}>{status}</p>}
     </Panel>}
@@ -1194,6 +1197,10 @@ function RequestsTab({ data, persist, addAudit, addNotification }) {
   const decided = data.requests.filter(r => r.status !== "pending").sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 15);
 
   const decide = async (req, status) => {
+    if (status === "approved" && req.departureAt && new Date(req.departureAt).getTime() < Date.now() + 86400000) {
+      window.alert("Overnight stays must be approved at least 24 hours before departure. Please deny this request and ask for a later date.");
+      return;
+    }
     const next = JSON.parse(JSON.stringify(data));
     const r = next.requests.find(x => x.id === req.id);
     r.status = status;

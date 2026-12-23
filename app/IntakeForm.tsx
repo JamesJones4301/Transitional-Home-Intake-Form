@@ -5,7 +5,7 @@ import React, { useState } from "react";
 const PACKET_VERSION = "Client View, September 28, 2026 (SL.19-SL.32); entry testing and curfew addendum, November 2026; house rules addendum, December 2026 v4";
 const INITIAL_SECTIONS = ["agreement", "termination", "rules", "schedule", "medication", "entryTesting", "curfew", "curfewAbsence", "accountability", "property", "rights"];
 const SIGNATURE_SECTIONS = ["application", "agreement", "fee", "faith", "testing", "release", "receipt"];
-const REQUIRED_ACKS = ["sobriety", "houseRules", "communitySafety", "respect", "feeTerms", "testing", "medication", "curfew", "visitors", "accountability", "property", "rights", "documents", "hygiene", "backgroundCheck", "electronicSignature"];
+const REQUIRED_ACKS = ["sobriety", "houseRules", "communitySafety", "respect", "feeTerms", "testing", "medication", "curfew", "overnightPolicy", "visitors", "accountability", "property", "rights", "documents", "hygiene", "backgroundCheck", "electronicSignature"];
 
 const empty = {
   name: "", preferredName: "", birthDate: "", adult: "", phone: "", email: "", currentAddress: "", referralSource: "",
@@ -169,6 +169,7 @@ export default function IntakeForm({ onDone }: { onDone: () => void }) {
       <Section title="9. Curfew, overnight passes, and visitors" note="Standard curfew is 10:00 PM Sunday through Thursday and 11:00 PM Friday and Saturday. Leadership may adjust the posted program-wide curfew and will communicate changes. Work, treatment, court, church, medical, emergency, program, and accommodation exceptions require approval and documentation as applicable.">
         <p>Sign in and out. Request overnight approval before leaving. Visitors are limited to approved hours and common areas. Bedrooms and sleeping areas are off-limits. No overnight guests without a written exception. Ashrei may end unsafe or disruptive visits.</p>
         {check("curfew", "I will follow the posted curfew, sign-in/sign-out, and overnight-pass procedures, or obtain a documented exception.")}
+        {check("overnightPolicy", "I understand that overnight stays must be approved at least 24 hours before departure. I must have been in the program for more than 10 days before submitting an overnight request. I agree to drug and alcohol testing when I return from an overnight stay.")}
         {check("visitors", "I will follow visitor limits and inform my visitors of the applicable rules.")}{initial("curfew", "Curfew and overnight policy")}
         <div className="packet-fieldset" style={{ marginTop: 16 }}>
           <strong>Curfew, unapproved absence, and return policy. Initial separately.</strong>

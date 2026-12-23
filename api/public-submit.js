@@ -7,7 +7,7 @@ const clean = value => String(value || "").trim();
 const PACKET_VERSION = "Client View, September 28, 2026 (SL.19-SL.32); entry testing and curfew addendum, November 2026; house rules addendum, December 2026 v4";
 const INITIAL_SECTIONS = ["agreement", "termination", "rules", "schedule", "medication", "entryTesting", "curfew", "curfewAbsence", "accountability", "property", "rights"];
 const SIGNATURE_SECTIONS = ["application", "agreement", "fee", "faith", "testing", "release", "receipt"];
-const REQUIRED_ACKS = ["sobriety", "houseRules", "communitySafety", "respect", "feeTerms", "testing", "medication", "curfew", "visitors", "accountability", "property", "rights", "documents", "hygiene", "backgroundCheck", "electronicSignature"];
+const REQUIRED_ACKS = ["sobriety", "houseRules", "communitySafety", "respect", "feeTerms", "testing", "medication", "curfew", "overnightPolicy", "visitors", "accountability", "property", "rights", "documents", "hygiene", "backgroundCheck", "electronicSignature"];
 const APPLICANT_FIELDS = ["name", "preferredName", "birthDate", "adult", "phone", "email", "currentAddress", "referralSource", "recoveryStatus", "recoveryOther", "sobrietyDate", "priorSubstances", "treatmentSupports", "legalStatus", "legalOther", "legalContact", "independentLiving", "registryRequirement", "concerns", "medicationStatus", "medications", "faithParticipation", "faithBackground", "goalOneYear", "goalFiveYears", "goalTenYears", "emergencyName", "emergencyRelationship", "emergencyPhone", "emergencyEmail", "secondaryName", "secondaryPhone", "emergencyPermission", "releaseAuthorized", "releasePerson", "releaseInformation", "releasePurpose", "releaseExpiration", "releaseOther", "releaseSignatureDate", "paymentSource", "paymentOther", "canPayAtMoveIn", "nextStep", "preferredMoveIn", "room", "bed", "monthlyRate", "paymentFrequency"];
 const STAFF_LABELS = { violation: "A. Violation and corrective action", finalWarning: "B. Final warning and behavior agreement", emergency: "C. Emergency safety incident", discharge: "D. Program discharge or license-termination notice", possession: "E. Notice-to-vacate and possession preparation", transition: "F. Discharge decision and transition checklist" };
 const STAFF_REQUIRED = {
@@ -93,8 +93,11 @@ export default async function handler(req, res) {
     }
     if (body.type === "overnight") {
       const name = clean(body.name), phone = clean(body.phone), requestedDate = clean(body.requestedDate), returnDate = clean(body.returnDate);
+      const departureAt = new Date(clean(body.departureAt)).getTime();
       const destination = clean(body.destination), address = clean(body.address), hostName = clean(body.hostName), hostRelationship = clean(body.hostRelationship), reason = clean(body.reason);
-      if (!name || !phone || !requestedDate || !returnDate || !destination || !address || !hostName || !hostRelationship || !reason || !body.consentDrugTest) return res.status(400).json({ error: "Please complete every required overnight-request field, including the stay details and reason." });
+      if (!name || !phone || !requestedDate || !returnDate || !destination || !address || !hostName || !hostRelationship || !reason || !body.consentDrugTest || !body.policyAcknowledged || !Number.isFinite(departureAt)) return res.status(400).json({ error: "Please complete every required overnight-request field, including the stay details and reason." });
+      if (departureAt < Date.now() + 86400000) return res.status(400).json({ error: "Overnight stays must be approved at least 24 hours before departure. Choose a later departure date and time." });
+      if (new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(departureAt) !== requestedDate) return res.status(400).json({ error: "The departure date and time must match Austin time." });
       if (new Date(returnDate) < new Date(requestedDate)) return res.status(400).json({ error: "Your return date must be after your leaving date." });
       const data = (await readState()) || structuredClone(EMPTY_STATE);
       const tenant = data.tenants.find(t => t.active && t.name.toLowerCase() === name.toLowerCase() && t.phone.replace(/\D/g, "").slice(-4) === phone.replace(/\D/g, "").slice(-4));
@@ -102,7 +105,7 @@ export default async function handler(req, res) {
       const daysIn = Math.floor((Date.now() - tenant.admissionDate) / 86400000);
       if (daysIn <= 10 || !tenant.consentDrugTest) return res.status(400).json({ error: "This participant is not currently eligible for an overnight request. Please contact the program coordinator." });
       const createdAt = Date.now();
-      data.requests.unshift({ id: id(), tenantId: tenant.id, requestedDate, returnDate, destination, address, hostName, hostRelationship, reason, status: "pending", createdAt, decidedAt: null, decidedBy: null, testRequired: true, testResult: null, eligibleAtRequest: true });
+      data.requests.unshift({ id: id(), tenantId: tenant.id, requestedDate, departureAt, returnDate, destination, address, hostName, hostRelationship, reason, status: "pending", createdAt, decidedAt: null, decidedBy: null, testRequired: true, testResult: null, eligibleAtRequest: true });
       data.auditLog.unshift({ id: id(), timestamp: createdAt, actor: tenant.name, action: "overnight_requested", detail: `Requested overnight ${requestedDate} to ${returnDate}.` });
       await writeState(data);
       return res.status(201).json({ ok: true });
