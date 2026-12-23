@@ -1055,6 +1055,9 @@ function IntakeApprovalsTab({ data, persist, addAudit, addNotification, ownerTok
   const pending = data.tenants.filter(t => t.approvalStatus === "pending").sort((a, b) => (a.submittedAt || 0) - (b.submittedAt || 0));
   const reviewed = data.tenants.filter(t => t.approvalStatus === "approved" || t.approvalStatus === "denied").sort((a, b) => (b.reviewedAt || 0) - (a.reviewedAt || 0)).slice(0, 15);
   const [finalTerms, setFinalTerms] = useState({});
+  const [denialComments, setDenialComments] = useState({});
+  const [denialBusyId, setDenialBusyId] = useState(null);
+  const setDenialComment = (id, value) => setDenialComments(previous => ({ ...previous, [id]: value }));
   const [emailBusyId, setEmailBusyId] = useState(null);
   const setTerm = (id, key, value) => setFinalTerms(previous => ({ ...previous, [id]: { ...(previous[id] || {}), [key]: value } }));
 
@@ -1093,6 +1096,7 @@ function IntakeApprovalsTab({ data, persist, addAudit, addNotification, ownerTok
   const decide = async (applicant, status) => {
     const next = JSON.parse(JSON.stringify(data));
     const record = next.tenants.find(t => t.id === applicant.id);
+    if (status === "denied") record.denialComment = (denialComments[record.id] || "").trim();
     if (status === "approved") {
       const terms = { room: record.room, bed: record.bed, monthlyRate: record.monthlyRate, ...(finalTerms[record.id] || {}) };
       if (record.application) {
@@ -1116,7 +1120,7 @@ function IntakeApprovalsTab({ data, persist, addAudit, addNotification, ownerTok
     record.approvalStatus = status;
     record.reviewedAt = Date.now();
     record.reviewedBy = finalTerms[record.id]?.staffSignature?.trim() || next.settings.managerName;
-    addAudit(next, next.settings.managerName, `intake_${status}`, `${status} intake application for ${record.name}.`);
+    addAudit(next, next.settings.managerName, `intake_${status}`, `${status} intake application for ${record.name}.${status === "denied" && record.denialComment ? ` Private comment: ${record.denialComment}` : ""}`);
     if (record.email) {
       addNotification(next, record.email, "email", status === "approved"
         ? `Your program application has been approved. Your confirmed assignment is Room ${record.room}, Bed ${record.bed}. (Simulated email.)`
@@ -1128,6 +1132,20 @@ function IntakeApprovalsTab({ data, persist, addAudit, addNotification, ownerTok
       return;
     }
     if (status === "approved" && record.application) await sendCopy(record.id, next);
+    if (status === "denied") setDenialComments(previous => ({ ...previous, [record.id]: "" }));
+  };
+
+  const saveDenialComment = async (applicant) => {
+    setDenialBusyId(applicant.id);
+    const next = JSON.parse(JSON.stringify(data));
+    const record = next.tenants.find(t => t.id === applicant.id && t.approvalStatus === "denied");
+    if (!record) { setDenialBusyId(null); return; }
+    record.denialComment = (denialComments[applicant.id] ?? record.denialComment ?? "").trim();
+    addAudit(next, next.settings.managerName, "intake_denial_comment", `Updated private denial comment for ${record.name}.`);
+    const saved = await persist(next);
+    if (saved) setDenialComments(previous => ({ ...previous, [applicant.id]: record.denialComment }));
+    else window.alert("The comment did not save. Reconnect as Owner and try again.");
+    setDenialBusyId(null);
   };
 
   return (
@@ -1149,6 +1167,7 @@ function IntakeApprovalsTab({ data, persist, addAudit, addNotification, ownerTok
                     <button aria-label={`Deny ${applicant.name}`} onClick={() => decide(applicant, "denied")} style={btnSmallDanger}><X size={14} /></button>
                   </div>
                 </div>
+                <Field label="Private denial comment (optional, visible to Owner only)"><textarea value={denialComments[applicant.id] || ""} onChange={e => setDenialComment(applicant.id, e.target.value)} style={{ ...input, minHeight: 62, resize: "vertical" }} placeholder="Example: Applicant withdrew after finding other housing." /></Field>
                 {applicant.application && <>
                   <details style={{ width: "100%", fontSize: 13 }}><summary style={{ cursor: "pointer", fontWeight: 600 }}>Review submitted answers, initials, and signatures</summary>
                     <div style={{ padding: "8px 0" }}>Packet: {applicant.application.packetVersion} · Signed {fmtTime(applicant.application.signedAt)}</div>
@@ -1178,6 +1197,7 @@ function IntakeApprovalsTab({ data, persist, addAudit, addNotification, ownerTok
             {reviewed.map(applicant => <div key={applicant.id} style={{ ...listRow, gap: 10, flexWrap: "wrap" }}>
               <span>{applicant.name} · Room {applicant.room}, Bed {applicant.bed}</span>
               <Badge tone={applicant.approvalStatus === "approved" ? "accent" : "red"}>{applicant.approvalStatus}</Badge>
+              {applicant.approvalStatus === "denied" && <div style={{ width: "100%" }}><Field label="Private denial comment (Owner only)"><textarea value={denialComments[applicant.id] ?? applicant.denialComment ?? ""} onChange={e => setDenialComment(applicant.id, e.target.value)} style={{ ...input, minHeight: 62, resize: "vertical" }} placeholder="Add a reason or note for the owner record." /></Field><button type="button" disabled={denialBusyId === applicant.id} onClick={() => saveDenialComment(applicant)} style={btnSecondary}>{denialBusyId === applicant.id ? "Saving…" : "Save comment"}</button></div>}
               {applicant.approvalStatus === "approved" && applicant.application && <>
                 <span style={{ color: theme.inkSoft, fontSize: 12 }}>Email copy: {applicant.approvalCopyEmailStatus || "not sent"}</span>
                 <button type="button" disabled={emailBusyId === applicant.id} onClick={() => sendCopy(applicant.id, data)} style={btnSecondary}>
